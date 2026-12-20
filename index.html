@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xgo Crypto Shield — v1000.0</title>
+<meta name="description" content="Original defensive crypto-readiness checker by Xgo. Is RSA-2048 broken? Rumour vs evidence, readiness checklist, key-size guidance, record-now-decrypt-later guide. Educational demo only — no real cryptography.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--panel:#12121c;--panel2:#171726;--line:#2a2a3d;--red:#ff2b2b;--red2:#ff5a5a;--accent:#ff2b2b;--accent2:#ff5a5a;--text:#e8e8f0;--muted:#9a9ab0;--green:#2ee66b;--amber:#ffb020;--cyan:#35d3ff;--fs:15px}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs);line-height:1.55;padding-left:64px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 30px}
+header{padding:22px 0 8px;text-align:center}
+.logo{font-size:clamp(24px,7.5vw,42px);font-weight:800;letter-spacing:2px;color:var(--accent);text-shadow:0 0 18px rgba(255,43,43,.35)}
+.logo span{color:var(--text)}
+.tag{color:var(--muted);font-size:13px;margin-top:4px}
+.badge{display:inline-block;margin-top:10px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;font-size:12px;letter-spacing:1px}
+.term{background:#050508;border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;font-size:13px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.term .p{color:var(--green)} .term .r{color:var(--accent2)} .term .c{color:var(--cyan)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.card h2{font-size:18px;color:var(--accent2);margin-bottom:6px}
+.card h3{font-size:15px;margin:16px 0 4px;color:var(--cyan)}
+.card p,.card li{color:#d6d6e4}
+ul,ol{padding-left:20px;margin:8px 0}
+li{margin:6px 0}
+.muted{color:var(--muted);font-size:13px}
+.warn{border-left:4px solid var(--amber);background:rgba(255,176,32,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.good{border-left:4px solid var(--green);background:rgba(46,230,107,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.bad{border-left:4px solid var(--red);background:rgba(255,43,43,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.check{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;cursor:pointer;width:100%;text-align:left;color:var(--text);font:inherit}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto;margin-top:2px}
+.check b{display:block}.check small{color:var(--muted)}
+.check.done{border-color:var(--green)}.check.done b{color:var(--green)}
+.score{font-size:40px;font-weight:800;color:var(--accent2);text-align:center}
+.bar{height:14px;background:#222233;border-radius:999px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));transition:width .3s}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;margin:6px 6px 6px 0;min-height:44px}
+.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn:active{opacity:.85}
+input[type=text],input[type=number],select,textarea{width:100%;background:#0d0d16;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;margin:6px 0}
+label{display:block;margin-top:10px;color:var(--muted);font-size:13px}
+.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--accent2)}
+.stat small{color:var(--muted)}
+.item{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.item .grow{flex:1;min-width:0;word-break:break-word}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.pill.hi{color:#fff;background:var(--red);border-color:var(--red)}
+.pill.med{color:#111;background:var(--amber);border-color:var(--amber)}
+.pill.lo{color:#111;background:var(--green);border-color:var(--green)}
+.del{background:none;border:1px solid var(--line);color:var(--accent2);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit}
+.quizopt{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:pointer;font:inherit;min-height:44px}
+.quizopt.right{border-color:var(--green);color:var(--green)}
+.quizopt.wrong{border-color:var(--red);color:var(--accent2)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--cyan)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 0 8px}
+nav.rail{position:fixed;left:0;top:0;bottom:0;width:64px;background:#0d0d16;border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;z-index:50;padding:8px 0;-webkit-overflow-scrolling:touch}
+nav.rail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:60px;background:none;border:0;border-left:3px solid transparent;color:var(--muted);font:inherit;font-size:10px;cursor:pointer;padding:8px 2px}
+nav.rail button .ic{font-size:20px;line-height:1}
+nav.rail button.on{color:var(--text);border-left-color:var(--accent);background:rgba(255,43,43,.12)}
+@media print{nav.rail{display:none}body{padding-left:0;background:#fff;color:#111}.card{background:#fff;border-color:#999}.card p,.card li{color:#111}}
+</style>
+</head>
+<body>
+<nav class="rail" id="rail" aria-label="Pages"></nav>
+<div class="wrap">
+<header>
+<div class="logo">XGO <span>CRYPTO SHIELD</span></div>
+<div class="tag">Is RSA-2048 broken? Rumour vs evidence — and how to be ready either way.</div>
+<span class="badge">v1000.0 · DEFENSIVE · EDUCATIONAL</span>
+</header>
+<div class="term"><span class="p">xgo@shield:~$</span> check rsa-2048
+<span class="c">status:</span> NOT proven broken. No public working attack.
+<span class="c">real risks:</span> old keys, out-of-date software, record-now-decrypt-later.
+<span class="r">action:</span> update, upgrade, plan migration. No panic needed.</div>
+
+<section class="page" id="page-home">
+<div class="card"><h2>🛡 Your crypto readiness</h2>
+<div class="score" id="homeScore">0%</div><div class="bar"><i id="homeBar"></i></div>
+<p class="muted" style="text-align:center">From your checklist (60%) + quiz best (40%). Saved on this device only.</p>
+<div class="grid">
+<div class="stat"><b id="statCheck">0/8</b><small>checklist done</small></div>
+<div class="stat"><b id="statQuiz">—</b><small>quiz best</small></div>
+<div class="stat"><b id="statItems">0</b><small>inventory items</small></div>
+<div class="stat"><b id="statHi">0</b><small>high priority</small></div>
+</div>
+<button class="btn" data-go="ready">Start checklist</button>
+<button class="btn alt" data-go="learn">Is RSA broken?</button>
+</div>
+<div class="card"><h2>What this app does</h2>
+<ul>
+<li>Explains the RSA-2048 rumours in plain English — evidence vs hype.</li>
+<li>Checks your readiness: updates, TLS 1.3, old keys, MFA, backups.</li>
+<li>Guides key sizes and post-quantum migration planning.</li>
+<li>Helps you protect long-lived data from “record now, decrypt later”.</li>
+</ul>
+<div class="warn"><b>Honest limits:</b> educational demo only. This app does no real cryptography, generates no keys, stores no secrets, and makes no network calls. It cannot tell you if a specific system is safe — only a qualified professional audit can do that.</div>
+</div>
+</section>
+
+<section class="page" id="page-learn">
+<div class="card"><h2>🔐 Is RSA-2048 broken?</h2>
+<div class="good"><b>Short answer: not proven broken.</b> As of the video Joel watched, no working public attack on properly-implemented RSA-2048 was shown. Claims online are rumours, undisclosed-weakness speculation, or future quantum concerns — not a demonstrated break.</div>
+<h3>What RSA is, in plain English</h3>
+<p>RSA locks data with a public key anyone can see, and unlocks it with a private key only the owner holds. Its safety rests on factoring: multiplying two huge prime numbers is easy, splitting the result back apart is extremely hard for normal computers. “2048” is the key size in bits — bigger means harder to factor.</p>
+<h3>Rumour vs evidence</h3>
+<table>
+<tr><th>Claim you may hear</th><th>What evidence would prove it</th><th>Status</th></tr>
+<tr><td>“RSA-2048 was secretly broken”</td><td>A published method, independently repeated, factoring a fresh 2048-bit key</td><td>No public proof</td></tr>
+<tr><td>“A quantum computer broke it”</td><td>A large fault-tolerant quantum computer running Shor's algorithm at scale</td><td>Not demonstrated at RSA-2048 scale</td></tr>
+<tr><td>“Some keys are weak”</td><td>Bad random numbers, shared primes, RSA-1024 or smaller</td><td><b>Real</b> — this happens, and is fixable</td></tr>
+<tr><td>“Old software leaks keys”</td><td>Unpatched libraries, side-channel bugs</td><td><b>Real</b> — updates fix most of it</td></tr>
+</table>
+<h3>The quantum threat — honest timeline</h3>
+<p>A big enough quantum computer running Shor's algorithm could factor RSA keys. Nobody knows exactly when that arrives — estimates range from years to decades, and experts disagree. That uncertainty is why governments advise planning migration now, not panicking now. Australia's cyber guidance (cyber.gov.au / ASD) recommends moving away from traditional public-key crypto toward post-quantum algorithms over coming years, starting with your most sensitive, longest-lived data.</p>
+<h3>What actually protects you today</h3>
+<ul>
+<li><b>Keep software updated</b> — most real breaks are bugs, not maths.</li>
+<li><b>Remove RSA-1024</b> and anything smaller — that size is within reach.</li>
+<li><b>Use TLS 1.3</b> with hybrid post-quantum key exchange where offered.</li>
+<li><b>Post-quantum messaging</b> — apps that already add ML-KEM-style protection.</li>
+<li><b>Strong passwords + MFA</b> — still stops most account attacks.</li>
+</ul>
+</div>
+</section>
+
+<section class="page" id="page-ready">
+<div class="card"><h2>✅ Crypto readiness checklist</h2>
+<div class="score" id="readyScore">0%</div><div class="bar"><i id="readyBar"></i></div>
+<div id="checkList"></div>
+<button class="btn" id="saveSnap">Save score snapshot</button>
+<button class="btn alt" id="resetCheck">Reset checklist</button>
+<p class="muted" id="snapMsg"></p>
+</div>
+</section>
+
+<section class="page" id="page-keys">
+<div class="card"><h2>🔑 Key-size checker</h2>
+<p class="muted">Educational guidance only. No keys are generated, checked, or stored here. Never paste a private key into any website or app.</p>
+<label for="keyType">Key type</label>
+<select id="keyType">
+<option value="rsa">RSA</option>
+<option value="ecc">ECC (elliptic curve)</option>
+<option value="pq">Post-quantum (ML-KEM etc)</option>
+<option value="sym">Symmetric (AES etc)</option>
+</select>
+<label for="keySize">Key size in bits</label>
+<input type="number" id="keySize" value="2048" min="0" max="100000" inputmode="numeric">
+<button class="btn" id="checkKey">Check guidance</button>
+<div id="keyOut" aria-live="polite"></div>
+<h3>Quick reference</h3>
+<table>
+<tr><th>Type</th><th>Guidance</th></tr>
+<tr><td>RSA-1024 or less</td><td>Weak — remove / replace now</td></tr>
+<tr><td>RSA-2048</td><td>Current minimum — plan migration</td></tr>
+<tr><td>RSA-3072 / 4096</td><td>Stronger today, slower; still not quantum-proof</td></tr>
+<tr><td>ECC P-256 / X25519</td><td>Strong today; not quantum-proof alone</td></tr>
+<tr><td>ML-KEM (post-quantum)</td><td>Designed to resist quantum attacks; use hybrid with classical</td></tr>
+<tr><td>AES-256</td><td>Strong; quantum only halves effective strength</td></tr>
+</table>
+</div>
+</section>
+
+<section class="page" id="page-record">
+<div class="card"><h2>🕰 Record now, decrypt later</h2>
+<p>An attacker can copy encrypted traffic today and store it, hoping a future quantum computer can unlock it. You cannot stop copying — so protect data by how long it must stay secret.</p>
+<h3>Protect longest first</h3>
+<ul>
+<li><b>Decades:</b> health records, identity documents, legal matters, trade secrets</li>
+<li><b>Years:</b> finance, tax, business contracts, private messages that still matter</li>
+<li><b>Months:</b> everyday logins (MFA + password changes limit damage)</li>
+<li><b>Days:</b> one-time codes, session tokens — low long-term risk</li>
+</ul>
+<h3>What to do</h3>
+<ol>
+<li>List your long-lived data in the Planner page.</li>
+<li>Prefer services offering post-quantum / hybrid encryption.</li>
+<li>Re-encrypt important stored files with current tools; rotate keys.</li>
+<li>Share less: fewer copies means less to record.</li>
+<li>Keep backups encrypted and offline where practical.</li>
+</ol>
+<div class="warn">No app can promise your past traffic was not recorded. The goal is reducing future exposure, starting with what matters longest.</div>
+</div>
+</section>
+
+<section class="page" id="page-plan">
+<div class="card"><h2>🗂 Migration planner</h2>
+<p class="muted">Your inventory, saved on this device only. DEMO items are labelled — replace them with your own.</p>
+<label for="invName">Item (e.g. Email account, Tax files, Website TLS)</label>
+<input type="text" id="invName" placeholder="Item name">
+<label for="invPri">Priority</label>
+<select id="invPri"><option value="hi">High — protect longest</option><option value="med">Medium</option><option value="lo">Low</option></select>
+<label for="invAct">Next action</label>
+<input type="text" id="invAct" placeholder="e.g. Enable MFA, ask provider about PQ">
+<button class="btn" id="addItem">Add item</button>
+<div id="invList"></div>
+</div>
+<div class="card"><h2>📄 Report</h2>
+<button class="btn" id="makeReport">Refresh report</button>
+<button class="btn alt" id="copyReport">Copy</button>
+<button class="btn alt" id="dlReport">Download .txt</button>
+<button class="btn alt" id="printReport">Print</button>
+<textarea id="report" rows="12" readonly></textarea>
+<p class="muted" id="reportMsg"></p>
+<h3>Weekly / monthly summary</h3>
+<p class="muted">DEMO SUMMARY — from your saved snapshots on this device only.</p>
+<div id="summary"></div>
+</div>
+</section>
+
+<section class="page" id="page-quiz">
+<div class="card"><h2>🧠 Rumour-spotting quiz</h2>
+<p class="muted" id="quizMeta"></p>
+<div id="quizBox"></div>
+</div>
+</section>
+
+<section class="page" id="page-settings">
+<div class="card"><h2>⚙ Settings</h2>
+<label for="themeSel">Theme accent</label>
+<select id="themeSel"><option value="red">Red</option><option value="cyan">Cyan</option><option value="green">Green</option><option value="amber">Amber</option></select>
+<label for="fontSel">Font size</label>
+<select id="fontSel"><option value="14">Small</option><option value="15">Normal</option><option value="17">Large</option><option value="19">Extra large</option></select>
+<button class="btn alt" id="wipe">Clear all saved data</button>
+<p class="muted" id="wipeMsg"></p>
+</div>
+</section>
+
+<section class="page" id="page-help">
+<div class="card"><h2>❓ Help</h2>
+<h3>Trusted Australian guidance</h3>
+<ul>
+<li><b>cyber.gov.au</b> — Australian Cyber Security Centre: post-quantum guidance, updates, MFA</li>
+<li><b>scamwatch.gov.au</b> — spot crypto and investment scams</li>
+<li><b>idcare.org</b> — free help if your identity data is exposed</li>
+</ul>
+<h3>If a headline scares you</h3>
+<ol>
+<li>Check who published it — a vendor selling something, or researchers with proof?</li>
+<li>Look for independent confirmation, not just reposts.</li>
+<li>Update your software, turn on MFA, then decide calmly.</li>
+<li>Never pay anyone who claims they can “un-break” your keys.</li>
+</ol>
+<h3>About</h3>
+<p>Xgo Crypto Shield v1000.0 — original defensive educational app by Joel Garland / Xgo. Suggested price US$19. Demo data is labelled. No network calls, no real cryptography, no keys handled, nothing sent anywhere.</p>
+</div>
+</section>
+
+<footer>© 2026 Joel Garland / Xgo — All rights reserved.<br>Educational demo only. Not cryptographic advice for a specific system.</footer>
+</div>
+<script>
+(function(){
+"use strict";
+var PAGES=[["home","🏠","Home"],["learn","🔐","RSA?"],["ready","✅","Ready"],["keys","🔑","Keys"],["record","🕰","Record"],["plan","🗂","Plan"],["quiz","🧠","Quiz"],["settings","⚙","Set"],["help","❓","Help"]];
+var CHECKS=[
+["updates","Software kept updated","Phone, computer, browser and apps on automatic updates — fixes most real crypto bugs."],
+["tls13","TLS 1.3 / modern HTTPS","Websites and services you rely on use TLS 1.3, ideally hybrid post-quantum."],
+["oldkeys","RSA-1024 removed","No old 1024-bit (or smaller) keys, certificates or devices still in use."],
+["mfa","Strong passwords + MFA","Unique passwords in a manager, multi-factor on email, banking, cloud."],
+["pqmsg","Post-quantum messaging","Messaging apps with post-quantum protection turned on where offered."],
+["backups","Encrypted backups","Important files backed up, encrypted, and tested — one copy offline."],
+["rotation","Keys & passwords rotated","Old passwords changed, unused accounts and keys removed."],
+["inventory","Crypto inventory started","You know where your sensitive data and accounts are (Planner page)."]
+];
+var QUIZ=[
+["A video says RSA-2048 is secretly broken, no proof shown. Best response?",["Panic and delete everything","Check for published, repeated evidence; keep software updated","Pay for an un-break service"],1,"Rumour is not evidence. Updates + calm checking first."],
+["Which key size should be removed now?",["RSA-1024","RSA-2048","AES-256"],0,"RSA-1024 is within reach. Remove it."],
+["What is 'record now, decrypt later'?",["Recording phone calls","Copying encrypted traffic today to unlock with future quantum computers","A backup feature"],1,"Protect longest-lived data first."],
+["Best protection for accounts today?",["Same password everywhere","Strong unique passwords + MFA","Turning off updates"],1,"MFA stops most account attacks."],
+["Post-quantum ML-KEM is designed to…",["Speed up games","Resist quantum attacks on key exchange","Replace passwords"],1,"Use hybrid: classical + post-quantum together."],
+["A future quantum threat means you should…",["Do nothing ever","Plan migration, starting with sensitive long-lived data","Share your private keys for checking"],1,"Plan calmly. Never share private keys."]
+];
+function $(id){return document.getElementById(id)}
+function load(k,d){try{var v=localStorage.getItem("xgoShield."+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem("xgoShield."+k,JSON.stringify(v))}catch(e){}}
+var state={checks:load("checks",{}),quizBest:load("quizBest",null),items:load("items",null),snaps:load("snaps",[]),theme:load("theme","red"),fs:load("fs","15")};
+if(!state.items){state.items=[{name:"DEMO — Email account",pri:"hi",act:"Enable MFA, check PQ options"},{name:"DEMO — Tax files",pri:"hi",act:"Encrypted backup, rotate password"},{name:"DEMO — Old router admin",pri:"med",act:"Update firmware or replace"}];save("items",state.items)}
+/* rail */
+var rail=$("rail");
+PAGES.forEach(function(p){var b=document.createElement("button");b.type="button";b.dataset.page=p[0];b.innerHTML='<span class="ic">'+p[1]+'</span>'+p[2];b.setAttribute("aria-label",p[2]);b.onclick=function(){go(p[0])};rail.appendChild(b)});
+function go(id){PAGES.forEach(function(p){$("page-"+p[0]).classList.toggle("on",p[0]===id)});var bs=rail.querySelectorAll("button");bs.forEach(function(b){var on=b.dataset.page===id;b.classList.toggle("on",on);if(on&&b.scrollIntoView)b.scrollIntoView({block:"nearest"})});window.scrollTo(0,0)}
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){go(b.dataset.go)}});
+/* checklist */
+var cl=$("checkList");
+CHECKS.forEach(function(c){
+ var b=document.createElement("button");b.type="button";b.className="check";b.dataset.key=c[0];
+ b.innerHTML='<input type="checkbox" tabindex="-1"><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span>';
+ b.onclick=function(){state.checks[c[0]]=!state.checks[c[0]];save("checks",state.checks);render()};
+ cl.appendChild(b);
+});
+function checkCount(){return CHECKS.filter(function(c){return state.checks[c[0]]}).length}
+function scores(){var cp=Math.round(checkCount()/CHECKS.length*100);var qp=state.quizBest===null?0:Math.round(state.quizBest/QUIZ.length*100);return{cp:cp,qp:qp,overall:Math.round(cp*.6+qp*.4)}}
+function render(){
+ cl.querySelectorAll(".check").forEach(function(b){var on=!!state.checks[b.dataset.key];b.classList.toggle("done",on);b.querySelector("input").checked=on});
+ var s=scores();
+ $("readyScore").textContent=s.cp+"%";$("readyBar").style.width=s.cp+"%";
+ $("homeScore").textContent=s.overall+"%";$("homeBar").style.width=s.overall+"%";
+ $("statCheck").textContent=checkCount()+"/"+CHECKS.length;
+ $("statQuiz").textContent=state.quizBest===null?"—":state.quizBest+"/"+QUIZ.length;
+ $("statItems").textContent=state.items.length;
+ $("statHi").textContent=state.items.filter(function(i){return i.pri==="hi"}).length;
+ renderItems();renderSummary();
+}
+$("saveSnap").onclick=function(){state.snaps.push({d:new Date().toISOString().slice(0,10),s:scores().overall});save("snaps",state.snaps);$("snapMsg").textContent="Snapshot saved: "+scores().overall+"% on "+state.snaps[state.snaps.length-1].d;renderSummary()};
+$("resetCheck").onclick=function(){state.checks={};save("checks",state.checks);render()};
+/* key checker */
+$("checkKey").onclick=function(){
+ var t=$("keyType").value,n=parseInt($("keySize").value,10),out=$("keyOut"),h="";
+ if(isNaN(n)||n<=0){h='<div class="bad">Enter a key size in bits, e.g. 2048.</div>'}
+ else if(t==="rsa"){
+  if(n<1024)h='<div class="bad"><b>RSA-'+n+': unsafe.</b> Far too small — replace immediately.</div>';
+  else if(n<=1024)h='<div class="bad"><b>RSA-1024: weak.</b> Remove and replace now. This size is within reach of well-resourced attackers.</div>';
+  else if(n<2048)h='<div class="warn"><b>RSA-'+n+': below current minimum.</b> Upgrade to at least 2048, plan post-quantum migration.</div>';
+  else if(n===2048)h='<div class="warn"><b>RSA-2048: current minimum, not proven broken.</b> Acceptable today with updated software; plan migration to hybrid post-quantum, especially for long-lived data.</div>';
+  else if(n<=4096)h='<div class="good"><b>RSA-'+n+': stronger today.</b> Good classical margin, slower. Still not quantum-proof — plan hybrid post-quantum.</div>';
+  else h='<div class="warn"><b>RSA-'+n+': very large.</b> Slow and unusual; check compatibility. Size alone is not quantum-proof.</div>';
+ }else if(t==="ecc"){
+  if(n<224)h='<div class="bad"><b>ECC '+n+'-bit: too small.</b> Move to P-256 / X25519 or better.</div>';
+  else if(n<=384)h='<div class="good"><b>ECC '+n+'-bit: strong today</b> (P-256/X25519 class). Not quantum-proof alone — prefer hybrid post-quantum.</div>';
+  else h='<div class="good"><b>ECC '+n+'-bit: very strong classically.</b> Still plan hybrid post-quantum for long-lived data.</div>';
+ }else if(t==="pq"){
+  h='<div class="good"><b>Post-quantum ('+n+'-bit parameter):</b> ML-KEM-style algorithms are designed to resist quantum attacks. Best practice is hybrid — post-quantum plus classical together — using updated, standards-based libraries.</div>';
+ }else{
+  if(n<128)h='<div class="bad"><b>AES-'+n+': too small.</b> Use AES-128 minimum, AES-256 preferred.</div>';
+  else if(n<256)h='<div class="warn"><b>AES-'+n+': acceptable today.</b> AES-256 preferred for long-lived data (quantum halves effective strength).</div>';
+  else h='<div class="good"><b>AES-256: strong.</b> Even against quantum search it retains large margin. Protect the key itself with MFA/rotation.</div>';
+ }
+ out.innerHTML=h;
+};
+/* inventory */
+function priLabel(p){return p==="hi"?"HIGH":p==="med"?"MED":"LOW"}
+function renderItems(){
+ var box=$("invList");box.innerHTML="";
+ if(!state.items.length){box.innerHTML='<p class="muted">No items yet. Add your first above.</p>';return}
+ state.items.forEach(function(it,i){
+  var d=document.createElement("div");d.className="item";
+  d.innerHTML='<div class="grow"><b></b><br><small class="muted"></small></div><span class="pill '+it.pri+'">'+priLabel(it.pri)+'</span>';
+  d.querySelector("b").textContent=it.name;d.querySelector("small").textContent=it.act||"";
+  var del=document.createElement("button");del.type="button";del.className="del";del.textContent="✕";del.setAttribute("aria-label","Remove "+it.name);
+  del.onclick=function(){state.items.splice(i,1);save("items",state.items);render()};
+  d.appendChild(del);box.appendChild(d);
+ });
+}
+$("addItem").onclick=function(){
+ var name=$("invName").value.trim();if(!name){$("invName").focus();return}
+ state.items.push({name:name,pri:$("invPri").value,act:$("invAct").value.trim()});
+ save("items",state.items);$("invName").value="";$("invAct").value="";render();
+};
+/* report + summary */
+function makeReport(){
+ var s=scores(),lines=[];
+ lines.push("XGO CRYPTO SHIELD v1000.0 — READINESS REPORT");
+ lines.push("Date: "+new Date().toISOString().slice(0,10));
+ lines.push("Overall readiness: "+s.overall+"% (checklist "+s.cp+"%, quiz "+(state.quizBest===null?"not taken":state.quizBest+"/"+QUIZ.length)+")");
+ lines.push("");lines.push("CHECKLIST:");
+ CHECKS.forEach(function(c){lines.push((state.checks[c[0]]?"[x] ":"[ ] ")+c[1])});
+ lines.push("");lines.push("INVENTORY ("+state.items.length+" items):");
+ state.items.forEach(function(it){lines.push("- ["+priLabel(it.pri)+"] "+it.name+(it.act?" — "+it.act:""))});
+ lines.push("");lines.push("Guidance: RSA-2048 not proven broken; remove RSA-1024, keep software updated, use TLS 1.3 hybrid post-quantum where offered, protect long-lived data first.");
+ lines.push("Educational demo only. © 2026 Joel Garland / Xgo.");
+ $("report").value=lines.join("\n");
+}
+$("makeReport").onclick=makeReport;
+$("copyReport").onclick=function(){makeReport();var r=$("report");r.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(r.value);$("reportMsg").textContent="Report copied."};
+$("dlReport").onclick=function(){makeReport();var a=document.createElement("a");a.href="data:text/plain;charset=utf-8,"+encodeURIComponent($("report").value);a.download="xgo-crypto-shield-report.txt";document.body.appendChild(a);a.click();a.remove();$("reportMsg").textContent="Report downloaded."};
+$("printReport").onclick=function(){makeReport();window.print()};
+function renderSummary(){
+ var box=$("summary");if(!box)return;
+ if(!state.snaps.length){box.innerHTML='<p class="muted">No snapshots yet — save one from the Ready page.</p>';return}
+ var last=state.snaps[state.snaps.length-1],first=state.snaps[0];
+ box.innerHTML='<div class="grid"><div class="stat"><b>'+state.snaps.length+'</b><small>snapshots</small></div><div class="stat"><b>'+last.s+'%</b><small>latest ('+last.d+')</small></div><div class="stat"><b>'+first.s+'%</b><small>first ('+first.d+')</small></div><div class="stat"><b>'+(last.s-first.s>=0?"+":"")+(last.s-first.s)+'</b><small>change</small></div></div>';
+}
+/* quiz */
+var qi=0,qScore=0,qDone=false;
+function renderQuiz(){
+ var box=$("quizBox");
+ $("quizMeta").textContent="Best score: "+(state.quizBest===null?"not taken yet":state.quizBest+"/"+QUIZ.length);
+ if(qDone){box.innerHTML='<div class="good"><b>Quiz complete: '+qScore+'/'+QUIZ.length+'</b></div>';var b=document.createElement("button");b.className="btn";b.textContent="Play again";b.onclick=function(){qi=0;qScore=0;qDone=false;renderQuiz()};box.appendChild(b);return}
+ var q=QUIZ[qi];
+ box.innerHTML="<h3>Question "+(qi+1)+" of "+QUIZ.length+"</h3><p>"+q[0]+"</p>";
+ q[1].forEach(function(opt,i){
+  var b=document.createElement("button");b.type="button";b.className="quizopt";b.textContent=opt;
+  b.onclick=function(){
+   var right=i===q[2];if(right)qScore++;
+   box.querySelectorAll(".quizopt").forEach(function(x,j){x.disabled=true;if(j===q[2])x.classList.add("right");else if(j===i)x.classList.add("wrong")});
+   var f=document.createElement("div");f.className=right?"good":"warn";f.innerHTML="<b>"+(right?"Correct.":"Not quite.")+"</b> "+q[3];box.appendChild(f);
+   var n=document.createElement("button");n.className="btn";n.textContent=qi+1<QUIZ.length?"Next question":"See result";
+   n.onclick=function(){qi++;if(qi>=QUIZ.length){qDone=true;if(state.quizBest===null||qScore>state.quizBest){state.quizBest=qScore;save("quizBest",qScore)}render()}renderQuiz()};
+   box.appendChild(n);
+  };
+  box.appendChild(b);
+ });
+}
+/* settings */
+var THEMES={red:["#ff2b2b","#ff5a5a"],cyan:["#35d3ff","#35d3ff"],green:["#2ee66b","#2ee66b"],amber:["#ffb020","#ffb020"]};
+function applySettings(){var t=THEMES[state.theme]||THEMES.red;document.documentElement.style.setProperty("--accent",t[0]);document.documentElement.style.setProperty("--accent2",t[1]);document.documentElement.style.setProperty("--fs",state.fs+"px");$("themeSel").value=state.theme;$("fontSel").value=state.fs}
+$("themeSel").onchange=function(){state.theme=this.value;save("theme",state.theme);applySettings()};
+$("fontSel").onchange=function(){state.fs=this.value;save("fs",state.fs);applySettings()};
+$("wipe").onclick=function(){try{Object.keys(localStorage).filter(function(k){return k.indexOf("xgoShield.")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}state={checks:{},quizBest:null,items:[],snaps:[],theme:"red",fs:"15"};qi=0;qScore=0;qDone=false;applySettings();render();renderQuiz();makeReport();$("wipeMsg").textContent="All saved data cleared."};
+applySettings();render();renderQuiz();makeReport();go("home");
+})();
+</script>
+</body>
+</html>
